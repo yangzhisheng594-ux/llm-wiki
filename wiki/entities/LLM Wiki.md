@@ -1,0 +1,24 @@
+---
+id: "20261208-001"
+title: "LLM Wiki"
+type: "entity"
+created: "2026-12-08"
+updated: "2026-12-08"
+source: ""
+tags: ["知识管理", "LLM"]
+status: "active"
+used: 0
+---
+
+## 一句话
+来源：本机整理，2026-12-08。表述参考了 LLM Wiki 三层架构与 Karpathy 的 idea file。
+
+## 要点
+- 来源：本机整理，2026-12-08。表述参考了 LLM Wiki 三层架构与 Karpathy 的 idea file。
+- 来源：[[个人知识库三步法]]
+
+## 关联
+- [[个人知识库三步法]] — 出处
+
+## 回链
+- 2026-12-08 由摄入 个人知识库三步法 自动编译
