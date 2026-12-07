@@ -14,7 +14,7 @@ used: 0
 - 三个操作：Ingest（摄入）、Query（查询）、Lint（健康检查）。
 
 ## 要点
-- - 三个操作：Ingest（摄入）、Query（查询）、Lint（健康检查）。
+- 三个操作：Ingest（摄入）、Query（查询）、Lint（健康检查）。
 - 来源：[[个人知识库三步法]]
 
 ## 关联

@@ -1,0 +1,8 @@
+{
+  "ollama_host": "http://127.0.0.1:11434",
+  "model": "qwen3:4b",
+  "timeout": 90,
+  "enabled": true,
+  "ingest": true,
+  "query": true
+}

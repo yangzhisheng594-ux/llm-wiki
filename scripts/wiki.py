@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""LLM Wiki CLI — 零依赖，标准库实现。
+"""LLM Wiki CLI — 标准库实现；Ollama 可用时启用 LLM 编译与综合回答。
 
 命令:
   ingest <file>       摄入资料 → 编译来源页/概念页/实体页 → 重建索引
   reindex             重建 index.md 与 overview.md
-  query <keywords>    关键词检索，输出 top-N 与摘录
+  query <keywords>    关键词检索；LLM 可用时附综合回答
   reuse <page> <note> 复用回链：used+1、追加回链、更新 updated
   lint                健康检查：缺字段/断链/孤立页/重复标题/陈旧页
   site                生成 site/data.js 供本地 HTML 页面读取
   status              统计当前 Wiki 规模
+  models              列出本机 Ollama 模型与当前配置
+
+LLM 默认连接 http://127.0.0.1:11434，模型 qwen3:4b；可用 config.json 或环境变量覆盖。
+Ollama 不可用时自动降级为规则编译，不中断工作流。
 
 所有命令均不修改 raw/sources 下的原文，不移动、不重命名任何已有文件。
 """
@@ -22,6 +26,8 @@ import os
 import re
 import shutil
 import sys
+import urllib.error
+import urllib.request
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -50,6 +56,151 @@ TYPE_DIR = {
 FM_ORDER = ["id", "title", "type", "created", "updated", "source", "tags", "status", "used"]
 SECTIONS = {"一句话", "要点", "关联", "回链"}
 STOP = {"一句话", "要点", "关联", "回链", "概念", "实体", "来源", "查询", "总结", "概述", "背景", "问题", "方法", "结论"}
+
+CONFIG_PATH = ROOT / "config.json"
+DEFAULT_CONFIG = {
+    "ollama_host": "http://127.0.0.1:11434",
+    "model": "qwen3:4b",
+    "timeout": 90,
+    "enabled": True,
+    "ingest": True,
+    "query": True,
+}
+
+
+def load_config() -> dict:
+    cfg = dict(DEFAULT_CONFIG)
+    if CONFIG_PATH.is_file():
+        try:
+            user_cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            if isinstance(user_cfg, dict):
+                cfg.update({k: v for k, v in user_cfg.items() if k in DEFAULT_CONFIG})
+        except (json.JSONDecodeError, OSError):
+            pass
+    env_map = {
+        "LLM_WIKI_HOST": "ollama_host",
+        "LLM_WIKI_MODEL": "model",
+        "LLM_WIKI_TIMEOUT": "timeout",
+    }
+    for k, field in env_map.items():
+        if os.environ.get(k):
+            cfg[field] = os.environ[k]
+    cfg["timeout"] = int(cfg["timeout"])
+    return cfg
+
+
+def ollama_models(cfg: dict | None = None, timeout: int = 3) -> list[str] | None:
+    cfg = cfg or load_config()
+    url = cfg["ollama_host"].rstrip("/") + "/api/tags"
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        return [m.get("name", "") for m in data.get("models", []) if m.get("name")]
+    except Exception:
+        return None
+
+
+def llm_generate(prompt: str, cfg: dict | None = None, timeout: int | None = None) -> str | None:
+    cfg = cfg or load_config()
+    if not cfg.get("enabled"):
+        return None
+    payload = json.dumps({
+        "model": cfg["model"],
+        "prompt": prompt,
+        "stream": False,
+        "format": "json",
+        "think": False,
+        "options": {"temperature": 0.2, "num_predict": 2000},
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        cfg["ollama_host"].rstrip("/") + "/api/generate",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout or cfg["timeout"]) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        text = data.get("response", "").strip()
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text).strip()
+        return text or None
+    except Exception as e:
+        print(f"[LLM] 调用失败，降级为规则模式：{e}")
+        return None
+
+
+def llm_json(prompt: str, cfg: dict | None = None) -> dict | None:
+    text = llm_generate(prompt, cfg)
+    if not text:
+        return None
+    try:
+        obj = json.loads(text)
+        return obj if isinstance(obj, dict) else None
+    except json.JSONDecodeError:
+        m = re.search(r"\{.*\}", text, re.S)
+        if not m:
+            return None
+        try:
+            obj = json.loads(m.group(0))
+            return obj if isinstance(obj, dict) else None
+        except json.JSONDecodeError:
+            return None
+
+
+def llm_enabled_for(stage: str) -> tuple[bool, dict]:
+    cfg = load_config()
+    if not (cfg.get("enabled") and cfg.get(stage)):
+        return False, cfg
+    models = ollama_models(cfg)
+    if models is None:
+        print(f"[LLM] Ollama 未连接（{cfg['ollama_host']}），{stage} 使用规则模式")
+        return False, cfg
+    if cfg["model"] not in models:
+        available = ", ".join(models) or "无"
+        print(f"[LLM] 模型 {cfg['model']} 不在本机（可用：{available}），{stage} 使用规则模式")
+        return False, cfg
+    return True, cfg
+
+
+def llm_compile(text: str, title: str, existing_titles: list[str]) -> dict | None:
+    sample = text[:6000]
+    existing = "、".join(existing_titles[:100]) or "无"
+    prompt = f"""你是个人知识库的编译助手。只依据下方原文，不要编造原文没有的事实。
+任务：1) 用一句话说清这篇资料回答什么问题；2) 提取 3-8 条要点；3) 提取 2-12 个值得单独建页的概念或实体。
+若某个概念已出现在【现有页面标题】中，仍列出它，但 related 中写它的标题，便于更新而非重复建页。
+只输出合法 JSON，不要解释，不要 markdown 代码块。格式：
+{{"summary":"一句话","points":["要点1","要点2"],"pages":[{{"title":"名称","type":"concept或entity","summary":"一句话","points":["要点"],"related":["已有页面标题"]}}]}}
+type 规则：方法/理论/模式用 concept；工具/项目/人物/组织用 entity。
+标题 2-24 字，不使用 ## 或 [[ ]]。
+
+【现有页面标题】{existing}
+
+【原文标题】{title}
+
+【原文】
+{sample}
+"""
+    return llm_json(prompt)
+
+
+def llm_answer(question: str, hits: list[dict]) -> str | None:
+    if not hits:
+        return None
+    evidence = "\n\n".join(
+        f"### {h['title']}（{h['path']}）\n{h['snippet']}" for h in hits[:5]
+    )
+    prompt = f"""你是知识库问答助手。只依据下方摘录回答问题，不要编造摘录中没有的信息。
+回答控制在 120 字内，先给结论，再给一句依据；若证据不足，直接说「现有笔记不足以回答」。
+不要 markdown 代码块，只输出 JSON：{{"answer":"你的回答"}}
+
+【问题】{question}
+
+【笔记摘录】
+{evidence}
+"""
+    obj = llm_json(prompt)
+    return obj.get("answer") if obj else None
+
 
 
 def now() -> str:
@@ -291,35 +442,92 @@ def cmd_ingest(args) -> int:
     }
 
     secs = split_sections(text)
-    lead = strip_md(secs.get("_lead", ""))[:200] or f"原始资料：{title}"
-    key_points = bullets(secs.get("要点", "")) or bullets(text) or [
+    fallback_lead = strip_md(secs.get("_lead", ""))[:200] or f"原始资料：{title}"
+    fallback_points = bullets(secs.get("要点", "")) or bullets(text) or [
         strip_md(line)[:200] for line in secs.get("_lead", "").splitlines() if line.strip()
     ][:5]
 
-    cands = candidates(text, title)
-    links = [f"[[{name}]] — {kind}" for name, kind, _ in cands]
+    use_llm, cfg = (False, {}) if getattr(args, "no_llm", False) else llm_enabled_for("ingest")
+    compiled = llm_compile(text, title, list(tmap.keys())) if use_llm else None
+    engine = f"llm:{cfg.get('model')}" if compiled else "rules"
+
+    if compiled:
+        lead = strip_md(str(compiled.get("summary", "")))[:200] or fallback_lead
+        key_points = [strip_md(str(x))[:200] for x in compiled.get("points", []) if str(x).strip()][:10] or fallback_points
+        raw_pages = compiled.get("pages", [])
+        cands = []
+        seen = set()
+        for item in raw_pages if isinstance(raw_pages, list) else []:
+            if not isinstance(item, dict):
+                continue
+            name = strip_md(str(item.get("title", ""))).strip()
+            if not (2 <= len(name) <= 24) or normalize(name) in seen or normalize(name) == normalize(title):
+                continue
+            seen.add(normalize(name))
+            kind = "entity" if item.get("type") == "entity" else "concept"
+            points = [strip_md(str(x))[:200] for x in item.get("points", []) if str(x).strip()][:6]
+            related = [strip_md(str(x))[:40] for x in item.get("related", []) if str(x).strip()][:6]
+            cands.append({
+                "name": name,
+                "kind": kind,
+                "evidence": strip_md(str(item.get("summary", "")))[:200] or evidence_for(text, name),
+                "summary": strip_md(str(item.get("summary", "")))[:200],
+                "points": points or [evidence_for(text, name) or f"来自《{title}》"],
+                "related": related,
+            })
+        if not cands:
+            cands = [
+                {"name": n, "kind": k, "evidence": ev, "summary": "", "points": [], "related": []}
+                for n, k, ev in candidates(text, title)
+            ]
+    else:
+        lead, key_points = fallback_lead, fallback_points
+        cands = [
+            {"name": n, "kind": k, "evidence": ev, "summary": "", "points": [], "related": []}
+            for n, k, ev in candidates(text, title)
+        ]
+
+    links = [f"[[{c['name']}]] — {c['kind']}" for c in cands]
     source_body = (
         f"## 一句话\n{lead or title}\n\n"
         f"## 要点\n" + "\n".join(f"- {p}" for p in key_points[:10]) + "\n\n"
         f"## 关联\n" + "\n".join(f"- {l}" for l in links) + "\n\n"
-        f"## 回链\n- {today()} 摄入 {rel(dest)}\n"
+        f"## 回链\n- {today()} 摄入 {rel(dest)}（编译方式：{engine}）\n"
     )
     write_page(source_path, source_meta, source_body)
     created.append(rel(source_path))
 
-    for name, kind, ev in cands:
-        key = normalize(name)
-        existing = tmap.get(key)
-        evidence = evidence_for(text, name) or strip_md(ev)
+    for c in cands:
+        name, kind = c["name"], c["kind"]
+        existing = tmap.get(normalize(name))
+        evidence = c["evidence"] or evidence_for(text, name)
+        related_lines = []
+        for r in c["related"]:
+            target = tmap.get(normalize(r))
+            if target and normalize(target.stem) != normalize(name):
+                related_lines.append(f"- [[{r}]] — LLM 识别的关联")
         if existing:
             meta, body = parse_fm(existing.read_text(encoding="utf-8"))
+            if compiled:
+                if c["summary"]:
+                    body = re.sub(r"(##\s*一句话\s*\n)(.*?)(\n\n##|\Z)", rf"\1{c['summary']}\3", body, count=1, flags=re.S)
+                if c["points"]:
+                    old_points = bullets(re.search(r"##\s*要点\s*\n(.*?)(?=\n##|\Z)", body, re.S).group(1)) if re.search(r"##\s*要点\s*\n(.*?)(?=\n##|\Z)", body, re.S) else []
+                    merged = []
+                    for p in c["points"] + old_points:
+                        if p and p not in merged:
+                            merged.append(p)
+                    body = re.sub(r"(##\s*要点\s*\n)(.*?)(?=\n##|\Z)", r"\1" + "\n".join(f"- {p}" for p in merged[:10]) + "\n\n", body, count=1, flags=re.S)
+            extra = []
             if f"[[{title}]]" not in body:
-                body = re.sub(
-                    r"(##\s*关联\s*\n)",
-                    rf"\1- [[{title}]] — 来源引用\n",
-                    body,
-                    count=1,
-                )
+                extra.append(f"- [[{title}]] — 来源引用")
+            for line in related_lines:
+                if line not in body:
+                    extra.append(line)
+            if extra:
+                if "## 关联" not in body:
+                    body = body.rstrip() + "\n\n## 关联\n"
+                body = re.sub(r"(##\s*关联\s*\n)", r"\1" + "\n".join(extra) + "\n", body, count=1)
             write_page(existing, meta, body)
             updated.append(rel(existing))
             continue
@@ -334,23 +542,26 @@ def cmd_ingest(args) -> int:
             "status": "active",
             "used": 0,
         }
+        point_lines = [f"- {p}" for p in (c["points"] or [evidence or "待补充"])]
+        assoc_lines = [f"- [[{title}]] — 出处"] + related_lines
         body = (
-            f"## 一句话\n{evidence or name}\n\n"
-            f"## 要点\n- {evidence or '待补充'}\n- 来源：[[{title}]]\n\n"
-            f"## 关联\n- [[{title}]] — 出处\n\n"
-            f"## 回链\n- {today()} 由摄入 {title} 自动编译\n"
+            f"## 一句话\n{c['summary'] or evidence or name}\n\n"
+            f"## 要点\n" + "\n".join(point_lines) + "\n\n"
+            f"## 关联\n" + "\n".join(assoc_lines) + "\n\n"
+            f"## 回链\n- {today()} 由摄入 {title} 自动编译（{engine}）\n"
         )
         write_page(page_path, meta, body)
         created.append(rel(page_path))
 
     cmd_reindex(argparse.Namespace())
-    append_log(f"ingest {src.name} → 新建 {len(created)} 页 / 更新 {len(updated)} 页")
+    append_log(f"ingest {src.name} → 新建 {len(created)} 页 / 更新 {len(updated)} 页 / 编译 {engine}")
     result = {
         "source": rel(dest),
         "title": title,
+        "engine": engine,
         "created": created,
         "updated": updated,
-        "candidates": [c[0] for c in cands],
+        "candidates": [c["name"] for c in cands],
     }
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
@@ -473,9 +684,14 @@ def cmd_query(args) -> int:
     results.sort(key=lambda r: -r["score"])
     results = results[: args.top]
 
+    use_llm, cfg = (False, {}) if getattr(args, "no_llm", False) else llm_enabled_for("query")
+    answer = llm_answer(keywords, results) if use_llm else None
+
     if args.json:
-        print(json.dumps({"query": keywords, "hits": results}, ensure_ascii=False, indent=2))
+        print(json.dumps({"query": keywords, "answer": answer, "hits": results}, ensure_ascii=False, indent=2))
     else:
+        if answer:
+            print(f"回答：{answer}\n")
         print(f"检索「{keywords}」→ {len(results)} 条命中\n")
         for i, r in enumerate(results, 1):
             print(f"{i}. [{r['type']}] {r['title']}  (score {r['score']}, used {r['used']})")
@@ -601,6 +817,24 @@ def cmd_status(args) -> int:
     return 0
 
 
+def cmd_models(args) -> int:
+    cfg = load_config()
+    models = ollama_models(cfg, timeout=5)
+    data = {
+        "connected": models is not None,
+        "host": cfg["ollama_host"],
+        "configured_model": cfg["model"],
+        "model_ready": bool(models and cfg["model"] in models),
+        "models": models or [],
+        "enabled": cfg["enabled"],
+        "ingest": cfg["ingest"],
+        "query": cfg["query"],
+        "timeout": cfg["timeout"],
+    }
+    print(json.dumps(data, ensure_ascii=False, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="LLM Wiki CLI（零依赖）")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -608,6 +842,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ingest", help="摄入资料并编译 Wiki")
     p.add_argument("file")
     p.add_argument("--tags", nargs="*", default=[])
+    p.add_argument("--no-llm", action="store_true", help="强制使用规则模式")
     p.set_defaults(func=cmd_ingest)
 
     p = sub.add_parser("reindex", help="重建索引与概览")
@@ -617,6 +852,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("keywords", nargs="+")
     p.add_argument("--top", type=int, default=5)
     p.add_argument("--json", action="store_true")
+    p.add_argument("--no-llm", action="store_true", help="不生成 LLM 综合回答")
     p.set_defaults(func=cmd_query)
 
     p = sub.add_parser("reuse", help="记录复用回链")
@@ -633,6 +869,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("status", help="统计")
     p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("models", help="查看 Ollama 模型与当前 LLM 配置")
+    p.set_defaults(func=cmd_models)
     return parser
 
 

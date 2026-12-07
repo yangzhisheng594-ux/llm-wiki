@@ -61,6 +61,18 @@ used: 0                 # 复用次数，每次复用 +1
 4. 观点冲突：两方都保留，写明来源与时间，不覆盖、不删除。
 5. 过时内容打 `status: stale`，不删除；失效内容才 `archive`。
 
+## LLM 配置
+
+`config.json` 控制 Ollama 接入：
+
+- `ollama_host`：默认 `http://127.0.0.1:11434`
+- `model`：默认 `qwen3:4b`，可用 `python scripts/wiki.py models` 查看本机模型
+- `enabled` / `ingest` / `query`：分别控制总开关、摄入编译、查询回答
+- `timeout`：单次生成超时秒数，默认 90
+
+环境变量覆盖：`LLM_WIKI_HOST`、`LLM_WIKI_MODEL`、`LLM_WIKI_TIMEOUT`。
+Ollama 连不上或模型缺失时，自动降级为规则编译，`ingest` 与 `query --no-llm` 可强制规则模式。
+
 ## 三个操作
 
 | 操作 | 输入 | 动作 | 输出 |
