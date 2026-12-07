@@ -50,6 +50,7 @@ class App:
         ttk.Button(bar, text="2 打开索引页", command=self.open_page).grid(row=0, column=1, padx=(0, 8), pady=4, sticky="ew")
         ttk.Button(bar, text="3 检查 Wiki", command=self.check).grid(row=0, column=2, padx=(0, 8), pady=4, sticky="ew")
         ttk.Button(bar, text="4 刷新状态", command=self.status).grid(row=0, column=3, pady=4, sticky="ew")
+        ttk.Button(bar, text="5 用 Obsidian 打开", command=self.open_obsidian).grid(row=1, column=0, columnspan=4, pady=4, sticky="ew")
         for i in range(4):
             bar.columnconfigure(i, weight=1)
 
@@ -121,6 +122,21 @@ class App:
             self.show(f"已打开索引页：\n{PAGE}")
         except Exception as e:
             self.show(f"打开失败：{e}")
+
+    def open_obsidian(self) -> None:
+        vault = ROOT / "wiki"
+        exe = Path(r"C:\Users\yzs\AppData\Local\Programs\Obsidian\Obsidian.exe")
+        try:
+            if exe.exists():
+                subprocess.Popen([str(exe), "-o", str(vault)])
+                self.show(f"已用 Obsidian 打开仓库：\n{vault}")
+            else:
+                import urllib.parse
+                uri = "obsidian://open?" + urllib.parse.urlencode({"path": str(vault)})
+                webbrowser.open(uri)
+                self.show(f"已请求 Obsidian 打开仓库：\n{vault}")
+        except Exception as e:
+            self.show(f"打开 Obsidian 失败：{e}\n目录：{vault}")
 
     def check(self) -> None:
         self.busy()
