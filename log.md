@@ -11,3 +11,7 @@
 - 2026-12-08 06:34 ingest 个人知识库三步法.md → 新建 1 页 / 更新 12 页 / 编译 rules
 - 2026-12-08 06:36 ingest 个人知识库三步法.md → 新建 2 页 / 更新 9 页 / 编译 llm:qwen3:4b
 - 2026-12-08 06:40 ingest 示例资料 → Ollama qwen3:4b 编译，修复要点段落并补齐关联
+- 2026-12-08 07:09 ingest 原文 inbox/本地Git反复选账号排查.md → 复制到 raw/sources/本地 Git 反复选账号排查.md（原件保留）
+- 2026-12-08 07:09 ingest 本地Git反复选账号排查.md → 新建 8 页 / 更新 0 页 / 编译 llm:qwen3:4b
+- 2026-12-08 07:10 reuse wiki/sources/本地 Git 反复选账号排查.md → used=1，用途：回答用户 Git 账号问题
+- 2026-12-08 07:15 桌面入口 → 新建 wiki_app.py 与桌面「LLM Wiki.bat」，双击即可选文件摄入、提问、打开索引页、检查
