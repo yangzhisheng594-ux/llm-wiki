@@ -783,22 +783,58 @@ def cmd_lint(args) -> int:
 
 def cmd_site(args) -> int:
     SITE.mkdir(parents=True, exist_ok=True)
-    pages = []
-    for p in all_pages():
-        pages.append({
+    pages = all_pages()
+    tmap = title_map(pages)
+    records = []
+    for p in pages:
+        links = []
+        for link in re.findall(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]", p["body"]):
+            target = tmap.get(normalize(link))
+            if target and target != p["path"]:
+                links.append(target.stem)
+        records.append({
             "title": p["meta"].get("title", p["path"].stem),
+            "id": p["meta"].get("id", ""),
             "type": p["meta"].get("type", "concept"),
             "tags": p["meta"].get("tags", []),
             "status": p["meta"].get("status", "active"),
-            "used": p["meta"].get("used", 0),
+            "used": int(p["meta"].get("used", 0) or 0),
             "updated": p["meta"].get("updated", ""),
+            "source": p["meta"].get("source", ""),
             "path": rel(p["path"]),
+            "key": p["path"].stem,
+            "links": sorted(set(links)),
             "body": p["body"],
+            "summary": one_liner(p["body"]),
         })
-    data = {"generated_at": now(), "pages": pages}
+    keys = {r["key"] for r in records}
+    for r in records:
+        r["backlinks"] = [o["key"] for o in records if r["key"] in o["links"] and o["key"] in keys]
+
+    log_lines = []
+    if LOG.is_file():
+        log_lines = [line.strip("- ").strip() for line in LOG.read_text(encoding="utf-8").splitlines()
+                     if line.startswith("- ")][:40]
+
+    cfg = load_config()
+    models = ollama_models(cfg, timeout=2)
+    data = {
+        "generated_at": now(),
+        "pages": records,
+        "log": log_lines,
+        "llm": {
+            "connected": models is not None,
+            "model": cfg["model"],
+            "ready": bool(models and cfg["model"] in models),
+            "host": cfg["ollama_host"],
+        },
+    }
     out = SITE / "data.js"
     out.write_text("window.WIKI_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8")
-    print(f"site 数据已生成：{rel(out)}（{len(pages)} 页）")
+    icon_src = ROOT / "wiki-icon.png"
+    if icon_src.exists():
+        shutil.copy2(icon_src, SITE / "icon.png")
+    print(f"site 数据已生成：{rel(out)}（{len(records)} 页）")
     return 0
 
 

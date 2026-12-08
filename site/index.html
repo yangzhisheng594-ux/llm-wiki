@@ -3,193 +3,373 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LLM Wiki · 本地知识库</title>
+<title>LLM Wiki</title>
+<link rel="icon" href="icon.png">
 <style>
 :root{
-  --paper:#FAF7F2; --card:#FFFDF9; --ink:#211F1C; --muted:#7A736A; --faint:#A79F94;
-  --line:#EAE3D9; --line-soft:#F1EBE2; --accent:#C8793E; --accent-soft:#F8EEE4; --accent-ink:#9A5527;
-  --r-lg:22px; --r-md:14px; --r-sm:10px;
+  --paper:#FBF9F5; --surface:#FFFFFF; --ink:#1D1B18; --ink-2:#4A453E; --muted:#8C8478; --faint:#B5ADA1;
+  --line:#ECE6DD; --line-2:#F4EFE8; --amber:#C8793E; --amber-2:#F6E9DC; --amber-ink:#9A5527;
+  --green:#5B8C6E; --green-2:#EAF2EC; --blue:#5A7396; --blue-2:#EDF1F6;
+  --r-xl:24px; --r-lg:18px; --r-md:12px; --r-sm:8px;
+  --sidebar:268px; --topbar:62px;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--paper);color:var(--ink);font:13px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:.005em}
 button,input{font:inherit}
-button{color:inherit}
-a{color:inherit}
+button{color:inherit;border:0;background:none;cursor:pointer}
+svg{display:block}
 
-.app{min-height:100%;display:grid;grid-template-columns:310px 1fr}
-.side{border-right:1px solid var(--line);padding:28px 20px 20px;position:sticky;top:0;height:100vh;overflow:auto;background:var(--paper)}
-.brand{display:flex;align-items:center;gap:12px;padding:0 8px 24px}
-.mark{width:38px;height:38px;border-radius:13px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;flex:none}
-.mark svg{width:19px;height:19px}
-.brand h1{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
-.brand p{margin:1px 0 0;font-size:12px;color:var(--faint)}
+.app{display:grid;grid-template-columns:var(--sidebar) 1fr;grid-template-rows:var(--topbar) 1fr;min-height:100vh}
 
-.search{position:relative;margin:0 0 18px}
-.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--faint);pointer-events:none}
-.search input{width:100%;padding:11px 54px 11px 38px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);outline:none;transition:border-color .15s,background .15s}
-.search input:focus{border-color:var(--accent);background:#fff}
-.search input::placeholder{color:var(--faint)}
-.kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--paper);pointer-events:none}
+/* top bar */
+.top{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 26px;border-bottom:1px solid var(--line);background:rgba(251,249,245,.88);backdrop-filter:blur(12px);position:sticky;top:0;z-index:20}
+.logo{display:flex;align-items:center;gap:10px;width:calc(var(--sidebar) - 46px);flex:none}
+.logo img{width:30px;height:30px}
+.logo b{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.logo span{font-size:11px;color:var(--faint);margin-left:2px}
+.cmd{position:relative;flex:1;max-width:520px;margin:0 auto}
+.cmd input{width:100%;height:36px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-md);padding:0 74px 0 36px;outline:none;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.cmd input:focus{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-2)}
+.cmd input::placeholder{color:var(--faint)}
+.cmd .mag{position:absolute;left:12px;top:10px;width:15px;height:15px;stroke:var(--faint)}
+.keys{position:absolute;right:9px;top:8px;display:flex;gap:3px}
+.keys i{font-style:normal;font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:2px 5px;background:var(--paper)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.status{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:var(--surface)}
+.status i{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.status.off i{background:var(--faint)}
+.avatar{width:30px;height:30px;border-radius:10px;background:var(--amber-2);color:var(--amber-ink);display:grid;place-items:center;font-size:11px;font-weight:600}
 
-.group{margin-top:18px}
-.gtitle{display:flex;align-items:center;gap:8px;color:var(--faint);font-size:11px;letter-spacing:.08em;margin:0 8px 8px}
-.gtitle:after{content:"";height:1px;background:var(--line);flex:1}
-.count{font-variant-numeric:tabular-nums}
-.item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:8px 10px;border-radius:var(--r-sm);cursor:pointer;white-space:nowrap;overflow:hidden;color:var(--muted);transition:background .12s,border-color .12s,color .12s}
-.item:hover{background:var(--card);color:var(--ink)}
-.item.on{background:var(--accent-soft);border-color:#EFE0D0;color:var(--accent-ink)}
-.item .dot{width:5px;height:5px;border-radius:50%;background:var(--line);flex:none}
-.item.on .dot{background:var(--accent)}
-.item .name{overflow:hidden;text-overflow:ellipsis;flex:1}
-.item .used{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+/* sidebar */
+.side{border-right:1px solid var(--line);padding:22px 16px 32px;overflow:auto;height:calc(100vh - var(--topbar));position:sticky;top:var(--topbar)}
+.nav-sec{margin-bottom:20px}
+.nav-label{font-size:10px;color:var(--faint);letter-spacing:.12em;text-transform:uppercase;padding:0 10px;margin-bottom:7px}
+.nav-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border-radius:var(--r-sm);color:var(--ink-2);font-size:12px;transition:background .12s,color .12s}
+.nav-item:hover{background:var(--line-2);color:var(--ink)}
+.nav-item.on{background:var(--amber-2);color:var(--amber-ink);font-weight:500}
+.nav-item svg{width:15px;height:15px;stroke:currentColor;opacity:.75}
+.nav-item .n{margin-left:auto;font-size:10px;color:var(--faint)}
+.tagchip{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px}
+.tagchip button{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 9px;background:var(--surface)}
+.tagchip button:hover{border-color:var(--amber);color:var(--amber-ink)}
+.side-foot{position:absolute;bottom:18px;left:16px;right:16px;font-size:10px;color:var(--faint);line-height:1.5;border-top:1px solid var(--line);padding-top:12px}
 
-.main{padding:36px clamp(24px,5vw,72px) 64px;max-width:1040px;width:100%}
-.intro{margin-bottom:30px}
-.eyebrow{font-size:11px;letter-spacing:.14em;color:var(--accent);font-weight:600}
-.intro h2{margin:8px 0 6px;font-size:clamp(26px,3vw,34px);line-height:1.25;font-weight:600;letter-spacing:-.03em}
-.intro p{margin:0;color:var(--muted);font-size:13px}
-.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
-.stat{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;font-size:12px;color:var(--muted)}
-.stat b{color:var(--ink);font-weight:600;margin-right:5px;font-variant-numeric:tabular-nums}
+/* content */
+.content{padding:36px clamp(28px,4.5vw,64px) 80px;min-width:0;max-width:1180px;width:100%}
+.crumb{font-size:11px;color:var(--faint);margin-bottom:14px}
+.crumb b{color:var(--muted);font-weight:500}
+.hero{margin-bottom:30px}
+.hero h1{font-size:clamp(26px,3.1vw,34px);line-height:1.25;letter-spacing:-.035em;font-weight:600;margin:0 0 8px}
+.hero p{color:var(--muted);margin:0;font-size:13px}
 
-.paper{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(24px,4vw,42px);min-height:420px}
-.paper h2{margin:0 0 10px;font-size:26px;font-weight:600;letter-spacing:-.02em}
-.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:var(--faint);font-size:12px;padding-bottom:22px;border-bottom:1px solid var(--line-soft);margin-bottom:26px}
-.pill{background:var(--accent-soft);color:var(--accent-ink);border-radius:999px;padding:3px 10px;font-size:11px}
-.path{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px}
-.body{max-width:760px}
-.body h3{font-size:13px;color:var(--accent);font-weight:600;letter-spacing:.06em;margin:26px 0 10px}
-.body h3:first-child{margin-top:0}
-.body p{margin:8px 0}
-.body ul{margin:8px 0;padding-left:20px}
-.body li{margin:6px 0;padding-left:2px}
-.body li::marker{color:var(--accent)}
-.body a{color:var(--accent-ink);text-decoration:none;border-bottom:1px solid var(--line);transition:border-color .12s}
-.body a:hover{border-color:var(--accent)}
-.body strong{font-weight:600}
-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;background:var(--paper);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--muted)}
-.foot{margin-top:36px;padding-top:18px;border-top:1px solid var(--line-soft);color:var(--faint);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 34px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;transition:border-color .15s}
+.card:hover{border-color:#DFD3C4}
+.card .k{font-size:10px;color:var(--faint);letter-spacing:.1em;text-transform:uppercase}
+.card .v{font-size:26px;font-weight:600;letter-spacing:-.03em;margin-top:5px;font-variant-numeric:tabular-nums}
+.card .d{font-size:11px;color:var(--muted);margin-top:2px}
+.card.accent{background:var(--amber-2);border-color:#EFDCC8}
+.card.accent .v,.card.accent .d{color:var(--amber-ink)}
 
-.empty{min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--muted)}
-.empty .flame{width:46px;height:46px;border-radius:16px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;margin-bottom:16px}
-.empty .flame svg{width:22px;height:22px}
-.empty strong{font-size:16px;font-weight:600;color:var(--ink);margin-bottom:6px}
-.empty span{font-size:13px;color:var(--faint)}
+.section{margin-bottom:34px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+.sec-head h2{font-size:15px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sec-head span{font-size:11px;color:var(--faint)}
 
-@media(max-width:820px){
+/* flow */
+.flow{display:grid;grid-template-columns:1fr 26px 1fr 26px 1fr;align-items:stretch;gap:0}
+.flow-node{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px}
+.flow-node .t{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600}
+.flow-node .t em{font-style:normal;font-size:9px;color:var(--amber-ink);background:var(--amber-2);border-radius:5px;padding:2px 6px}
+.flow-node p{margin:8px 0 0;font-size:11px;color:var(--muted);line-height:1.55}
+.flow-arrow{display:grid;place-items:center;color:var(--faint)}
+
+/* note list */
+.list{display:flex;flex-direction:column;gap:7px}
+.row{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:11px 14px;text-align:left;transition:border-color .12s,transform .12s}
+.row:hover{border-color:var(--amber);transform:translateX(2px)}
+.row .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:10px;font-weight:600}
+.t-concept{background:var(--amber-2);color:var(--amber-ink)}
+.t-entity{background:var(--blue-2);color:var(--blue)}
+.t-source{background:var(--green-2);color:var(--green)}
+.t-query{background:#F3EFE7;color:var(--muted)}
+.row .tt{font-size:12px;font-weight:500}
+.row .ds{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.row .meta{font-size:10px;color:var(--faint);white-space:nowrap}
+
+/* detail */
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:26px;align-items:start}
+.paper{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:32px 34px}
+.paper h2{font-size:24px;letter-spacing:-.025em;margin:0 0 6px;font-weight:600}
+.paper .sub{font-size:11px;color:var(--faint);display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.paper .sub em{font-style:normal;color:var(--amber-ink);background:var(--amber-2);padding:2px 8px;border-radius:999px}
+.md h3{font-size:11px;letter-spacing:.1em;color:var(--amber);margin:24px 0 8px;font-weight:600;text-transform:uppercase}
+.md h3:first-child{margin-top:0}
+.md p{margin:7px 0;color:var(--ink-2)}
+.md ul{margin:7px 0;padding-left:18px}
+.md li{margin:5px 0;color:var(--ink-2)}
+.md li::marker{color:var(--amber)}
+.md a{color:var(--amber-ink);text-decoration:none;border-bottom:1px solid #E6D4C1}
+.md a:hover{border-color:var(--amber)}
+.md strong{font-weight:600;color:var(--ink)}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;background:var(--paper);padding:1px 5px;border-radius:4px;color:var(--muted)}
+.aside-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:12px}
+.aside-card h4{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+.aside-card button{display:block;width:100%;text-align:left;font-size:11px;color:var(--ink-2);padding:5px 0;border-bottom:1px solid var(--line-2)}
+.aside-card button:last-child{border:0}
+.aside-card button:hover{color:var(--amber-ink)}
+.aside-card .empty{font-size:11px;color:var(--faint)}
+
+/* graph */
+.graph-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:18px;position:relative;height:560px}
+.graph-wrap svg{width:100%;height:100%;cursor:grab}
+.graph-wrap svg:active{cursor:grabbing}
+.legend{position:absolute;right:20px;bottom:18px;display:flex;gap:12px;font-size:10px;color:var(--muted)}
+.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.node circle{stroke:var(--surface);stroke-width:2;cursor:pointer;transition:r .15s}
+.node:hover circle{r:9}
+.node text{font-size:10px;fill:var(--ink-2);pointer-events:none;text-anchor:middle}
+
+/* timeline */
+.timeline{border-left:1px solid var(--line);padding-left:20px;margin-left:6px}
+.tl-item{position:relative;padding:0 0 18px;font-size:11px;color:var(--muted)}
+.tl-item:before{content:"";position:absolute;left:-24px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--amber);border:2px solid var(--paper)}
+
+/* command palette */
+.overlay{position:fixed;inset:0;background:rgba(29,27,24,.24);backdrop-filter:blur(3px);z-index:50;display:none;align-items:flex-start;justify-content:center;padding-top:14vh}
+.overlay.on{display:flex}
+.palette{width:min(560px,92vw);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);overflow:hidden;box-shadow:0 18px 50px rgba(29,27,24,.12)}
+.palette input{width:100%;border:0;border-bottom:1px solid var(--line);padding:16px 18px;outline:none;font-size:14px;background:transparent}
+.palette .res{max-height:380px;overflow:auto;padding:8px}
+.palette .res button{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:var(--r-sm);font-size:12px}
+.palette .res button.sel,.palette .res button:hover{background:var(--amber-2);color:var(--amber-ink)}
+.palette .res small{color:var(--faint);display:block;font-size:10px}
+.palette .foot{border-top:1px solid var(--line);padding:8px 14px;font-size:10px;color:var(--faint);display:flex;gap:14px}
+
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;color:var(--muted);text-align:center}
+.empty img{width:44px;height:44px;opacity:.5;margin-bottom:14px}
+.empty b{font-size:14px;color:var(--ink);font-weight:600}
+.empty span{font-size:11px;color:var(--faint);margin-top:4px}
+
+@media(max-width:900px){
   .app{grid-template-columns:1fr}
-  .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:18px}
-  .brand{padding-bottom:16px}
-  .main{padding:24px 18px 48px}
-  .paper{border-radius:18px;padding:24px}
+  .side{display:none}
+  .logo{width:auto}
+  .content{padding:24px 18px 60px}
+  .grid{grid-template-columns:1fr 1fr}
+  .flow{grid-template-columns:1fr;gap:8px}
+  .flow-arrow{display:none}
+  .detail{grid-template-columns:1fr}
+  .paper{padding:24px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="app">
+  <header class="top">
+    <div class="logo"><img src="icon.png" alt=""><b>LLM Wiki</b><span id="ver"></span></div>
+    <div class="cmd">
+      <svg class="mag" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg>
+      <input id="search" placeholder="搜索笔记、概念、来源…" autocomplete="off">
+      <div class="keys"><i>⌘</i><i>K</i></div>
+    </div>
+    <div class="top-right">
+      <div class="status" id="llmStatus"><i></i><span>检测中</span></div>
+      <div class="avatar">本地</div>
+    </div>
+  </header>
+
   <aside class="side">
-    <div class="brand">
-      <div class="mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3c3 4 6 6.5 6 10.2A6 6 0 0 1 6 13.2C6 9.5 9 7 12 3Z" fill="#C8793E"/><path d="M12 11c1.5 2 2.4 3.1 2.4 4.5A2.4 2.4 0 0 1 9.6 15.5c0-1.4.9-2.5 2.4-4.5Z" fill="#FBF7F2"/></svg>
-      </div>
-      <div><h1>LLM Wiki</h1><p>本地知识库</p></div>
+    <div class="nav-sec">
+      <div class="nav-label">工作区</div>
+      <button class="nav-item on" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1Z"/></svg>概览</button>
+      <button class="nav-item" data-view="graph"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="m8 8 8-1.5M7 9l4 7m9-9-4 7"/></svg>知识图谱</button>
+      <button class="nav-item" data-view="timeline"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>操作记录</button>
     </div>
-    <div class="search">
-      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-      <input id="q" aria-label="检索笔记" placeholder="检索标题、标签或正文" autocomplete="off">
-      <span class="kbd">/</span>
+    <div class="nav-sec">
+      <div class="nav-label">笔记</div>
+      <div id="sideList"></div>
     </div>
-    <nav id="nav" aria-label="笔记目录"></nav>
+    <div class="nav-sec">
+      <div class="nav-label">标签</div>
+      <div class="tagchip" id="tagList"></div>
+    </div>
+    <div class="side-foot">Raw 原文只读 · Wiki 由 LLM 编译<br>Schema 定规则</div>
   </aside>
 
-  <main class="main">
-    <header class="intro">
-      <div class="eyebrow">LOCAL KNOWLEDGE</div>
-      <h2>你的知识，慢慢长成。</h2>
-      <p id="generated"></p>
-      <div class="stats" id="stats"></div>
-    </header>
-    <section id="view" class="paper" aria-live="polite"></section>
-  </main>
+  <main class="content" id="view"></main>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="palette">
+    <input id="pinput" placeholder="输入关键词…" autocomplete="off">
+    <div class="res" id="pres"></div>
+    <div class="foot"><span>↑ ↓ 选择</span><span>↵ 打开</span><span>esc 关闭</span></div>
+  </div>
 </div>
 
 <script src="data.js"></script>
 <script>
-const DATA = window.WIKI_DATA || {generated_at:'',pages:[]};
-const TYPES = [['concept','概念'],['entity','实体'],['source','来源'],['query','查询']];
-const $ = s => document.querySelector(s);
-const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const byTitle = {};
-DATA.pages.forEach(p=>{
-  byTitle[p.title.toLowerCase()] = p;
-  byTitle[p.path.replace(/\.md$/,'').split('/').pop().toLowerCase()] = p;
-});
+const D=window.WIKI_DATA||{pages:[],log:[],llm:{},generated_at:''};
+const P=D.pages||[];
+const byKey={};P.forEach(p=>byKey[p.key]=p);
+const TYPE={concept:'概念',entity:'实体',source:'来源',query:'查询'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let current='home', selected=null;
 
-const flame = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3c3 4 6 6.5 6 10.2A6 6 0 0 1 6 13.2C6 9.5 9 7 12 3Z" fill="#C8793E"/><path d="M12 11c1.5 2 2.4 3.1 2.4 4.5A2.4 2.4 0 0 1 9.6 15.5c0-1.4.9-2.5 2.4-4.5Z" fill="#FBF7F2"/></svg>';
-const welcome = `<div class="empty"><div class="flame">${flame}</div><strong>从左边选一条笔记</strong><span>也可以直接检索。每一次复用，都会让它更长一点。</span></div>`;
+$('#ver').textContent='· '+P.length+' 页';
+if(D.llm.ready){$('#llmStatus').className='status';$('#llmStatus').querySelector('span').textContent=D.llm.model;}
+else{$('#llmStatus').className='status off';$('#llmStatus').querySelector('span').textContent='规则模式';}
 
-function render_md(src){
-  const lines = String(src||'').split('\n'); let out='', inUl=false;
-  const inline = t => esc(t)
-    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,a,b)=>{
-      const p=byTitle[a.toLowerCase()];
-      return p ? `<a href="#" data-go="${esc(p.path)}">${esc(b||a)}</a>` : esc(b||a);
-    })
-    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
-    .replace(/`([^`]+)`/g,'<code>$1</code>');
-  for(const raw of lines){
-    const l = raw.trim();
-    if(/^##\s+/.test(l)){ if(inUl){out+='</ul>';inUl=false;} out+='<h3>'+inline(l.replace(/^##\s+/,''))+'</h3>'; continue; }
-    if(/^#\s+/.test(l)) continue;
-    if(/^[-*]\s+/.test(l)){ if(!inUl){out+='<ul>';inUl=true;} out+='<li>'+inline(l.replace(/^[-*]\s+/,''))+'</li>'; continue; }
-    if(!l){ if(inUl){out+='</ul>';inUl=false;} continue; }
+function md(src){
+  let out='',ul=false;
+  const inline=t=>esc(t).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,a,b)=>{
+    const name=a.trim(),p=byKey[name]||byKey[name.toLowerCase()];
+    return p?`<a href="#" data-go="${esc(p.key)}">${esc(b||a)}</a>`:esc(b||a);
+  }).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  for(const raw of String(src||'').split('\n')){
+    const l=raw.trim();
+    if(/^##\s+/.test(l)){if(ul){out+='</ul>';ul=false}out+='<h3>'+inline(l.replace(/^##\s+/,''))+'</h3>';continue}
+    if(/^#\s+/.test(l))continue;
+    if(/^[-*]\s+/.test(l)){if(!ul){out+='<ul>';ul=true}out+='<li>'+inline(l.replace(/^[-*]\s+/,''))+'</li>';continue}
+    if(!l){if(ul){out+='</ul>';ul=false}continue}
     out+='<p>'+inline(l)+'</p>';
   }
-  if(inUl) out+='</ul>';
+  if(ul)out+='</ul>';
   return out;
 }
 
-function show(p){
-  if(!p){ $('#view').innerHTML='<div class="empty"><div class="flame">'+flame+'</div><strong>没有找到这页</strong><span>换个词试试。</span></div>'; return; }
-  document.querySelectorAll('.item').forEach(n=>n.classList.toggle('on', n.dataset.path===p.path));
-  const label=(TYPES.find(t=>t[0]===p.type)||['','页面'])[1];
-  $('#view').innerHTML = `<h2>${esc(p.title)}</h2>
-    <div class="meta"><span class="pill">${esc(label)}</span><span>${esc(p.status)}</span><span>更新 ${esc(p.updated)}</span><span>复用 ${esc(p.used)} 次</span><span class="path">${esc(p.path)}</span></div>
-    <div class="body">${render_md(p.body)}</div>
-    <div class="foot">原文保存在 raw/sources/，不会被修改；关联与回链由本地脚本维护。</div>`;
-  $('#view').querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{
-    e.preventDefault();
-    const t=byTitle[a.dataset.go.replace(/\.md$/,'').split('/').pop().toLowerCase()];
-    show(t);
-  });
+function row(p){
+  return `<button class="row" data-go="${esc(p.key)}">
+    <span class="ic t-${p.type}">${(TYPE[p.type]||'页')[0]}</span>
+    <span><div class="tt">${esc(p.title)}</div><div class="ds">${esc(p.summary||'—')}</div></span>
+    <span class="meta">${p.used?'↗ '+p.used:''}</span></button>`;
 }
 
-function nav(){
-  const words=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const filtered=DATA.pages.filter(p=>!words.length||words.every(w=>(p.title+' '+p.body+' '+(p.tags||[]).join(' ')).toLowerCase().includes(w)));
-  let html='';
-  TYPES.forEach(([key,label])=>{
-    const items=filtered.filter(p=>p.type===key).sort((a,b)=>a.title.localeCompare(b.title,'zh'));
-    if(!items.length) return;
-    html+=`<div class="group"><div class="gtitle"><span>${label}</span><span class="count">${items.length}</span></div>`;
-    items.forEach(p=>{ html+=`<button class="item" data-path="${esc(p.path)}"><span class="dot"></span><span class="name">${esc(p.title)}</span>${p.used?`<span class="used">${p.used}</span>`:''}</button>`; });
-    html+='</div>';
-  });
-  $('#nav').innerHTML=html||'<div class="empty" style="min-height:180px"><strong>没有匹配的笔记</strong><span>换个词试试。</span></div>';
-  $('#nav').querySelectorAll('.item').forEach(b=>b.onclick=()=>show(DATA.pages.find(p=>p.path===b.dataset.path)));
+function home(){
+  const by={};P.forEach(p=>by[p.type]=(by[p.type]||0)+1);
+  const hot=[...P].sort((a,b)=>b.used-a.used).slice(0,5);
+  const recent=P.filter(p=>p.type==='source').slice(-4).reverse();
+  $('#view').innerHTML=`
+    <div class="hero"><h1>你的知识，会自己生长。</h1><p>原文只读，LLM 编译成互连锁住的页面；你只管提问和判断。</p></div>
+    <div class="grid">
+      <div class="card accent"><div class="k">页面总数</div><div class="v">${P.length}</div><div class="d">持续编译中</div></div>
+      <div class="card"><div class="k">概念 / 实体</div><div class="v">${by.concept||0} / ${by.entity||0}</div><div class="d">已形成的结构</div></div>
+      <div class="card"><div class="k">累计复用</div><div class="v">${P.reduce((s,p)=>s+p.used,0)}</div><div class="d">被真正用过的次数</div></div>
+    </div>
+    <div class="section"><div class="sec-head"><h2>它怎么工作</h2><span>Raw → Wiki → 你 → 回写</span></div>
+      <div class="flow">
+        <div class="flow-node"><div class="t">1 · Raw <em>只读</em></div><p>文章、笔记原样存着。AI 不许改，也不移动、不重命名。</p></div>
+        <div class="flow-arrow">›</div>
+        <div class="flow-node"><div class="t">2 · Wiki <em>编译</em></div><p>${esc(D.llm.model||'LLM')} 读一遍，拆成卡片、写摘要、连双链。</p></div>
+        <div class="flow-arrow">›</div>
+        <div class="flow-node"><div class="t">3 · 复用 <em>生长</em></div><p>你提问、写东西、记用途。回链写回页面，下次更好找。</p></div>
+      </div>
+    </div>
+    ${hot.length?`<div class="section"><div class="sec-head"><h2>最常被用</h2><span>按复用次数</span></div><div class="list">${hot.map(row).join('')}</div></div>`:''}
+    ${recent.length?`<div class="section"><div class="sec-head"><h2>最近摄入</h2><span>来源页</span></div><div class="list">${recent.map(row).join('')}</div></div>`:''}
+    <div style="font-size:10px;color:var(--faint);margin-top:26px">生成于 ${esc(D.generated_at)} · 全部数据来自本地文件</div>`;
+  bindGo();
 }
 
-$('#generated').textContent='生成于 '+DATA.generated_at+' · 纯本地文件，无网络依赖';
-$('#stats').innerHTML=TYPES.map(([k,l])=>`<div class="stat"><b>${DATA.pages.filter(p=>p.type===k).length}</b>${l}</div>`).join('')+`<div class="stat"><b>${DATA.pages.reduce((s,p)=>s+(p.used||0),0)}</b>累计复用</div>`;
-$('#q').oninput=nav;
+function detail(p){
+  const rels=(p.links||[]).map(k=>byKey[k]).filter(Boolean);
+  const backs=(p.backlinks||[]).map(k=>byKey[k]).filter(Boolean);
+  $('#view').innerHTML=`
+    <div class="crumb"><b>${TYPE[p.type]||'页面'}</b> / ${esc(p.title)}</div>
+    <div class="detail">
+      <article class="paper">
+        <h2>${esc(p.title)}</h2>
+        <div class="sub"><em>${TYPE[p.type]||'页面'}</em><span>${esc(p.status)}</span><span>更新 ${esc(p.updated)}</span><span>复用 ${p.used} 次</span><span>${esc(p.path)}</span></div>
+        <div class="md">${md(p.body)}</div>
+      </article>
+      <div>
+        <div class="aside-card"><h4>关联到</h4>${rels.length?rels.map(x=>`<button data-go="${esc(x.key)}">${esc(x.title)}</button>`).join(''):'<div class="empty">暂无</div>'}</div>
+        <div class="aside-card"><h4>被引用</h4>${backs.length?backs.map(x=>`<button data-go="${esc(x.key)}">${esc(x.title)}</button>`).join(''):'<div class="empty">暂无</div>'}</div>
+        <div class="aside-card"><h4>来源</h4><div style="font-size:11px;color:var(--muted)">${p.source?esc(String(p.source).replace(/\[\[|\]\]/g,'')):'概念页 · 由摄入编译'}</div></div>
+      </div>
+    </div>`;
+  bindGo();
+}
+
+function graph(){
+  const nodes=P.map((p,i)=>({...p,x:0,y:0}));
+  const idx={};nodes.forEach((n,i)=>idx[n.key]=i);
+  const cx=330,cy=260;
+  nodes.forEach((n,i)=>{const a=i*2.39996,r=Math.sqrt(i)*26;n.x=cx+Math.cos(a)*r;n.y=cy+Math.sin(a)*r;});
+  for(let it=0;it<160;it++){
+    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+      const a=nodes[i],b=nodes[j];let dx=b.x-a.x,dy=b.y-a.y;let d=Math.hypot(dx,dy)||1;
+      const f=Math.min(0.6,900/(d*d));dx*=f;dy*=f;
+      if(i>0){nodes[i].x-=dx;nodes[i].y-=dy}if(j>0){nodes[j].x+=dx;nodes[j].y+=dy}
+    }
+    nodes.forEach(n=>{n.x+=(cx-n.x)*.006;n.y+=(cy-n.y)*.006});
+  }
+  const links=[];P.forEach(p=>(p.links||[]).forEach(k=>{if(idx[k]!==undefined)links.push([idx[p.key],idx[k]])}));
+  const color={concept:'#C8793E',entity:'#5A7396',source:'#5B8C6E',query:'#B5ADA1'};
+  $('#view').innerHTML=`
+    <div class="hero"><h1>知识图谱</h1><p>每一条线都是一次编译留下的关联。点节点打开页面。</p></div>
+    <div class="graph-wrap"><svg id="gsvg" viewBox="0 0 660 520">
+      ${links.map(([a,b])=>`<line x1="${nodes[a].x}" y1="${nodes[a].y}" x2="${nodes[b].x}" y2="${nodes[b].y}" stroke="#E9E1D6" stroke-width="1"/>`).join('')}
+      ${nodes.map(n=>`<g class="node" data-go="${esc(n.key)}"><circle cx="${n.x}" cy="${n.y}" r="${5+Math.min(5,n.used*2)}" fill="${color[n.type]||'#B5ADA1'}"/><text x="${n.x}" y="${n.y-11}">${esc(n.title.length>10?n.title.slice(0,9)+'…':n.title)}</text></g>`).join('')}
+    </svg>
+    <div class="legend">${Object.keys(TYPE).map(k=>`<span><i style="background:${color[k]}"></i>${TYPE[k]}</span>`).join('')}</div></div>`;
+  bindGo();
+}
+
+function timeline(){
+  const items=(D.log||[]).map(x=>`<div class="tl-item">${esc(x)}</div>`).join('');
+  $('#view').innerHTML=`<div class="hero"><h1>操作记录</h1><p>每次摄入、复用、编译都留痕。知识的变化可追溯。</p></div>
+    <div class="card" style="padding:24px 26px"><div class="timeline">${items||'<div class="empty"><b>还没有记录</b></div>'}</div></div>`;
+}
+
+function listView(filter){
+  const items=P.filter(p=>!filter||p.type===filter||(p.tags||[]).includes(filter));
+  $('#view').innerHTML=`<div class="hero"><h1>${esc(filter?filter:'全部笔记')}</h1><p>${items.length} 页 · 按最近更新排列</p></div>
+    <div class="list">${items.map(row).join('')}</div>`;
+  bindGo();
+}
+
+function go(v){
+  current=v;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('on',n.dataset.view===v));
+  if(v==='home')home();
+  else if(v==='graph')graph();
+  else if(v==='timeline')timeline();
+  else listView(v);
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function openPage(k){current=k;document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));const p=byKey[k];if(p)detail(p);window.scrollTo({top:0,behavior:'instant'});}
+function bindGo(){document.querySelectorAll('[data-go]').forEach(n=>n.onclick=e=>{e.preventDefault();openPage(n.dataset.go)})}
+
+document.querySelectorAll('.nav-item').forEach(n=>n.onclick=()=>go(n.dataset.view));
+const tags=[...new Set(P.flatMap(p=>p.tags||[]))].slice(0,12);
+$('#tagList').innerHTML=tags.map(t=>`<button data-view="${esc(t)}">${esc(t)}</button>`).join('');
+$('#tagList').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.view));
+$('#sideList').innerHTML=Object.keys(TYPE).map(k=>`<button class="nav-item" data-view="${k}"><span class="ic t-${k}" style="width:18px;height:18px;font-size:9px">${TYPE[k][0]}</span>${TYPE[k]}<span class="n">${P.filter(p=>p.type===k).length}</span></button>`).join('');
+$('#sideList').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.view));
+
+let palOpen=false,palSel=0,palItems=[];
+function palette(q){
+  palItems=P.filter(p=>!q||(p.title+' '+p.summary+' '+(p.tags||[]).join(' ')).toLowerCase().includes(q.toLowerCase())).slice(0,10);
+  $('#pres').innerHTML=palItems.map((p,i)=>`<button class="${i===palSel?'sel':''}" data-i="${i}">${esc(p.title)}<small>${esc(p.summary||'')}</small></button>`).join('')||'<div style="padding:18px;color:var(--faint);font-size:11px">没有匹配</div>';
+  $('#pres').querySelectorAll('button').forEach(b=>b.onclick=()=>{openPage(palItems[+b.dataset.i].key);closePalette()});
+}
+function openPalette(){$('#overlay').classList.add('on');palOpen=true;$('#pinput').value='';$('#pinput').focus();palette('')}
+function closePalette(){$('#overlay').classList.remove('on');palOpen=false}
+$('#search').onclick=openPalette;
+$('#pinput').oninput=e=>{palSel=0;palette(e.target.value)};
+$('#overlay').onclick=e=>{if(e.target===$('#overlay'))closePalette()};
 document.addEventListener('keydown',e=>{
-  if(e.key==='/'&&document.activeElement!==$('#q')){e.preventDefault();$('#q').focus();}
-  if(e.key==='Escape'&&document.activeElement===$('#q')){$('#q').value='';nav();$('#q').blur();}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palOpen?closePalette():openPalette()}
+  if(e.key==='Escape'&&palOpen)closePalette();
+  if(palOpen&&e.key==='ArrowDown'){e.preventDefault();palSel=Math.min(palSel+1,palItems.length-1);palette($('#pinput').value)}
+  if(palOpen&&e.key==='ArrowUp'){e.preventDefault();palSel=Math.max(palSel-1,0);palette($('#pinput').value)}
+  if(palOpen&&e.key==='Enter'&&palItems[palSel]){e.preventDefault();openPage(palItems[palSel].key);closePalette()}
 });
-$('#view').innerHTML=welcome;
-nav();
+go('home');
 </script>
 </body>
 </html>

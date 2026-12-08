@@ -33,16 +33,17 @@ class App:
         root.title("LLM Wiki")
         root.geometry("760x560")
         root.minsize(620, 460)
-        root.configure(bg="#FFFFFF")
+        root.configure(bg="#FBF9F5")
 
         style = ttk.Style()
-        style.configure("TButton", font=FONT, padding=8)
-        style.configure("TEntry", font=FONT, padding=6)
+        style.configure("TButton", font=FONT, padding=8, background="#FFFFFF", foreground="#1D1B18")
+        style.configure("TEntry", font=FONT, padding=6, fieldbackground="#FFFFFF")
+        style.configure("TLabel", background="#FBF9F5", foreground="#4A453E")
 
         head = ttk.Frame(root, padding=(20, 18, 20, 10))
         head.pack(fill="x")
-        ttk.Label(head, text="LLM Wiki", font=("Microsoft YaHei UI", 16, "bold"), foreground="#111315").pack(anchor="w")
-        ttk.Label(head, text="把资料丢进来，之后直接问它。", font=FONT, foreground="#6B7075").pack(anchor="w", pady=(4, 0))
+        ttk.Label(head, text="LLM Wiki", font=("Microsoft YaHei UI", 16, "bold"), foreground="#1D1B18").pack(anchor="w")
+        ttk.Label(head, text="把资料丢进来，之后直接问它。", font=FONT, foreground="#8C8478").pack(anchor="w", pady=(4, 0))
 
         bar = ttk.Frame(root, padding=(20, 6, 20, 10))
         bar.pack(fill="x")
@@ -70,7 +71,7 @@ class App:
 
         foot = ttk.Frame(root, padding=(20, 4, 20, 16))
         foot.pack(fill="x")
-        ttk.Label(foot, text="流程：选文件 → 摄入 → 提问。文件放哪都行，不会移动或改名。", font=FONT, foreground="#9AA0A6").pack(anchor="w")
+        ttk.Label(foot, text="流程：选文件 → 摄入 → 提问。文件放哪都行，不会移动或改名。", font=FONT, foreground="#B5ADA1").pack(anchor="w")
 
     def show(self, text: str) -> None:
         self.out.delete("1.0", END)
@@ -149,7 +150,7 @@ class App:
 def tk_text(parent):
     frame = ttk.Frame(parent)
     frame.pack(fill="both", expand=True, pady=(6, 0))
-    t = Text(frame, font=FONT, wrap="word", bg="#FFFFFF", fg="#111315", relief="flat", height=12)
+    t = Text(frame, font=FONT, wrap="word", bg="#FFFFFF", fg="#1D1B18", relief="flat", height=12)
     s = Scrollbar(frame, orient="vertical", command=t.yview)
     t.configure(yscrollcommand=s.set)
     t.pack(side="left", fill="both", expand=True)
