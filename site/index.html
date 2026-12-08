@@ -3,58 +3,118 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LLM Wiki · 本地索引</title>
+<title>LLM Wiki · 本地知识库</title>
 <style>
 :root{
-  --bg:#ffffff; --panel:#f7f7f8; --text:#111315; --sub:#6b7075; --faint:#9aa0a6;
-  --line:#ededee; --accent:#2b6ce0; --accent-soft:#eef3fd;
+  --paper:#FAF7F2; --card:#FFFDF9; --ink:#211F1C; --muted:#7A736A; --faint:#A79F94;
+  --line:#EAE3D9; --line-soft:#F1EBE2; --accent:#C8793E; --accent-soft:#F8EEE4; --accent-ink:#9A5527;
+  --r-lg:22px; --r-md:14px; --r-sm:10px;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-header{padding:28px 32px 20px;border-bottom:1px solid var(--line)}
-h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
-.sub{color:var(--sub);font-size:13px;margin-top:4px}
-.stats{display:flex;gap:24px;margin-top:16px;flex-wrap:wrap}
-.stat b{font-size:18px;font-weight:600;margin-right:6px}
-.stat span{color:var(--sub);font-size:12px}
-.searchbar{padding:16px 32px;border-bottom:1px solid var(--line)}
-input{width:100%;max-width:560px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--panel);color:var(--text);outline:none}
-input:focus{border-color:var(--accent);background:#fff}
-main{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 170px)}
-aside{border-right:1px solid var(--line);padding:20px 16px;max-height:calc(100vh - 170px);overflow:auto}
-.gtitle{color:var(--faint);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin:16px 0 8px 8px}
-.gtitle:first-child{margin-top:0}
-.item{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:5px;color:var(--text);cursor:pointer;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item:hover{background:var(--panel)}
-.item.on{background:var(--accent-soft);color:var(--accent)}
-.tag{color:var(--faint);font-size:11px;margin-left:6px}
-section{padding:28px 36px;max-width:860px}
-h2{margin:0 0 4px;font-size:20px;font-weight:700}
-.meta{color:var(--sub);font-size:12px;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--line)}
-.meta em{font-style:normal;color:var(--accent);margin-right:12px}
-.body h2{font-size:15px;margin:24px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+button{color:inherit}
+a{color:inherit}
+
+.app{min-height:100%;display:grid;grid-template-columns:310px 1fr}
+.side{border-right:1px solid var(--line);padding:28px 20px 20px;position:sticky;top:0;height:100vh;overflow:auto;background:var(--paper)}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 24px}
+.mark{width:38px;height:38px;border-radius:13px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.mark svg{width:19px;height:19px}
+.brand h1{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.brand p{margin:1px 0 0;font-size:12px;color:var(--faint)}
+
+.search{position:relative;margin:0 0 18px}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--faint);pointer-events:none}
+.search input{width:100%;padding:11px 54px 11px 38px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);outline:none;transition:border-color .15s,background .15s}
+.search input:focus{border-color:var(--accent);background:#fff}
+.search input::placeholder{color:var(--faint)}
+.kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--paper);pointer-events:none}
+
+.group{margin-top:18px}
+.gtitle{display:flex;align-items:center;gap:8px;color:var(--faint);font-size:11px;letter-spacing:.08em;margin:0 8px 8px}
+.gtitle:after{content:"";height:1px;background:var(--line);flex:1}
+.count{font-variant-numeric:tabular-nums}
+.item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:8px 10px;border-radius:var(--r-sm);cursor:pointer;white-space:nowrap;overflow:hidden;color:var(--muted);transition:background .12s,border-color .12s,color .12s}
+.item:hover{background:var(--card);color:var(--ink)}
+.item.on{background:var(--accent-soft);border-color:#EFE0D0;color:var(--accent-ink)}
+.item .dot{width:5px;height:5px;border-radius:50%;background:var(--line);flex:none}
+.item.on .dot{background:var(--accent)}
+.item .name{overflow:hidden;text-overflow:ellipsis;flex:1}
+.item .used{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+
+.main{padding:36px clamp(24px,5vw,72px) 64px;max-width:1040px;width:100%}
+.intro{margin-bottom:30px}
+.eyebrow{font-size:11px;letter-spacing:.14em;color:var(--accent);font-weight:600}
+.intro h2{margin:8px 0 6px;font-size:clamp(26px,3vw,34px);line-height:1.25;font-weight:600;letter-spacing:-.03em}
+.intro p{margin:0;color:var(--muted);font-size:13px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.stat{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;font-size:12px;color:var(--muted)}
+.stat b{color:var(--ink);font-weight:600;margin-right:5px;font-variant-numeric:tabular-nums}
+
+.paper{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(24px,4vw,42px);min-height:420px}
+.paper h2{margin:0 0 10px;font-size:26px;font-weight:600;letter-spacing:-.02em}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:var(--faint);font-size:12px;padding-bottom:22px;border-bottom:1px solid var(--line-soft);margin-bottom:26px}
+.pill{background:var(--accent-soft);color:var(--accent-ink);border-radius:999px;padding:3px 10px;font-size:11px}
+.path{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px}
+.body{max-width:760px}
+.body h3{font-size:13px;color:var(--accent);font-weight:600;letter-spacing:.06em;margin:26px 0 10px}
+.body h3:first-child{margin-top:0}
 .body p{margin:8px 0}
-.body ul{margin:8px 0;padding-left:22px}
-.body li{margin:4px 0}
-.body a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+.body ul{margin:8px 0;padding-left:20px}
+.body li{margin:6px 0;padding-left:2px}
+.body li::marker{color:var(--accent)}
+.body a{color:var(--accent-ink);text-decoration:none;border-bottom:1px solid var(--line);transition:border-color .12s}
+.body a:hover{border-color:var(--accent)}
 .body strong{font-weight:600}
-.empty{color:var(--faint);padding:40px 0}
-.hint{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);color:var(--sub);font-size:12px}
-code{background:var(--panel);padding:2px 5px;border-radius:3px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
-@media(max-width:760px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);max-height:240px}section{padding:20px}}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;background:var(--paper);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--muted)}
+.foot{margin-top:36px;padding-top:18px;border-top:1px solid var(--line-soft);color:var(--faint);font-size:12px}
+
+.empty{min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--muted)}
+.empty .flame{width:46px;height:46px;border-radius:16px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;margin-bottom:16px}
+.empty .flame svg{width:22px;height:22px}
+.empty strong{font-size:16px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.empty span{font-size:13px;color:var(--faint)}
+
+@media(max-width:820px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:18px}
+  .brand{padding-bottom:16px}
+  .main{padding:24px 18px 48px}
+  .paper{border-radius:18px;padding:24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>LLM Wiki</h1>
-  <div class="sub" id="generated"></div>
-  <div class="stats" id="stats"></div>
-</header>
-<div class="searchbar"><input id="q" placeholder="检索标题、标签或正文，例如：检索 复用 RAG"></div>
-<main>
-  <aside id="nav"></aside>
-  <section id="view"><div class="empty">选择左侧页面，或输入关键词检索。</div></section>
-</main>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3c3 4 6 6.5 6 10.2A6 6 0 0 1 6 13.2C6 9.5 9 7 12 3Z" fill="#C8793E"/><path d="M12 11c1.5 2 2.4 3.1 2.4 4.5A2.4 2.4 0 0 1 9.6 15.5c0-1.4.9-2.5 2.4-4.5Z" fill="#FBF7F2"/></svg>
+      </div>
+      <div><h1>LLM Wiki</h1><p>本地知识库</p></div>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+      <input id="q" aria-label="检索笔记" placeholder="检索标题、标签或正文" autocomplete="off">
+      <span class="kbd">/</span>
+    </div>
+    <nav id="nav" aria-label="笔记目录"></nav>
+  </aside>
+
+  <main class="main">
+    <header class="intro">
+      <div class="eyebrow">LOCAL KNOWLEDGE</div>
+      <h2>你的知识，慢慢长成。</h2>
+      <p id="generated"></p>
+      <div class="stats" id="stats"></div>
+    </header>
+    <section id="view" class="paper" aria-live="polite"></section>
+  </main>
+</div>
+
 <script src="data.js"></script>
 <script>
 const DATA = window.WIKI_DATA || {generated_at:'',pages:[]};
@@ -62,21 +122,27 @@ const TYPES = [['concept','概念'],['entity','实体'],['source','来源'],['qu
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const byTitle = {};
-DATA.pages.forEach(p=>{ byTitle[p.title.toLowerCase()] = p; byTitle[p.path.replace(/\.md$/,'').split('/').pop().toLowerCase()] = p; });
+DATA.pages.forEach(p=>{
+  byTitle[p.title.toLowerCase()] = p;
+  byTitle[p.path.replace(/\.md$/,'').split('/').pop().toLowerCase()] = p;
+});
+
+const flame = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3c3 4 6 6.5 6 10.2A6 6 0 0 1 6 13.2C6 9.5 9 7 12 3Z" fill="#C8793E"/><path d="M12 11c1.5 2 2.4 3.1 2.4 4.5A2.4 2.4 0 0 1 9.6 15.5c0-1.4.9-2.5 2.4-4.5Z" fill="#FBF7F2"/></svg>';
+const welcome = `<div class="empty"><div class="flame">${flame}</div><strong>从左边选一条笔记</strong><span>也可以直接检索。每一次复用，都会让它更长一点。</span></div>`;
 
 function render_md(src){
   const lines = String(src||'').split('\n'); let out='', inUl=false;
   const inline = t => esc(t)
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,a,b)=>{
-      const key=a.toLowerCase(), p=byTitle[key];
+      const p=byTitle[a.toLowerCase()];
       return p ? `<a href="#" data-go="${esc(p.path)}">${esc(b||a)}</a>` : esc(b||a);
     })
     .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
     .replace(/`([^`]+)`/g,'<code>$1</code>');
   for(const raw of lines){
     const l = raw.trim();
-    if(/^##\s+/.test(l)){ if(inUl){out+='</ul>';inUl=false;} out+='<h2>'+inline(l.replace(/^##\s+/,''))+'</h2>'; continue; }
-    if(/^#\s+/.test(l)){ continue; }
+    if(/^##\s+/.test(l)){ if(inUl){out+='</ul>';inUl=false;} out+='<h3>'+inline(l.replace(/^##\s+/,''))+'</h3>'; continue; }
+    if(/^#\s+/.test(l)) continue;
     if(/^[-*]\s+/.test(l)){ if(!inUl){out+='<ul>';inUl=true;} out+='<li>'+inline(l.replace(/^[-*]\s+/,''))+'</li>'; continue; }
     if(!l){ if(inUl){out+='</ul>';inUl=false;} continue; }
     out+='<p>'+inline(l)+'</p>';
@@ -86,44 +152,43 @@ function render_md(src){
 }
 
 function show(p){
-  if(!p){ $('#view').innerHTML='<div class="empty">无此页面。</div>'; return; }
+  if(!p){ $('#view').innerHTML='<div class="empty"><div class="flame">'+flame+'</div><strong>没有找到这页</strong><span>换个词试试。</span></div>'; return; }
   document.querySelectorAll('.item').forEach(n=>n.classList.toggle('on', n.dataset.path===p.path));
-  const label = (TYPES.find(t=>t[0]===p.type)||['','页面'])[1];
+  const label=(TYPES.find(t=>t[0]===p.type)||['','页面'])[1];
   $('#view').innerHTML = `<h2>${esc(p.title)}</h2>
-    <div class="meta"><em>${esc(label)}</em>${esc(p.status)} · 更新 ${esc(p.updated)} · 复用 ${esc(p.used)} 次<br>${esc(p.path)}</div>
+    <div class="meta"><span class="pill">${esc(label)}</span><span>${esc(p.status)}</span><span>更新 ${esc(p.updated)}</span><span>复用 ${esc(p.used)} 次</span><span class="path">${esc(p.path)}</span></div>
     <div class="body">${render_md(p.body)}</div>
-    <div class="hint">回链、来源与关联均由 <code>scripts/wiki.py</code> 维护；原文位于 <code>raw/sources/</code>，不会被修改。</div>`;
+    <div class="foot">原文保存在 raw/sources/，不会被修改；关联与回链由本地脚本维护。</div>`;
   $('#view').querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{
-    e.preventDefault(); const t=byTitle[a.dataset.go.replace(/\.md$/,'').split('/').pop().toLowerCase()]; show(t);
+    e.preventDefault();
+    const t=byTitle[a.dataset.go.replace(/\.md$/,'').split('/').pop().toLowerCase()];
+    show(t);
   });
 }
 
-function nav(list){
-  const q = $('#q').value.trim().toLowerCase();
-  const words = q.split(/\s+/).filter(Boolean);
-  const filtered = DATA.pages.filter(p=>{
-    if(!words.length) return true;
-    const hay=(p.title+' '+p.body+' '+(p.tags||[]).join(' ')).toLowerCase();
-    return words.every(w=>hay.includes(w));
-  });
+function nav(){
+  const words=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered=DATA.pages.filter(p=>!words.length||words.every(w=>(p.title+' '+p.body+' '+(p.tags||[]).join(' ')).toLowerCase().includes(w)));
   let html='';
   TYPES.forEach(([key,label])=>{
-    const items=filtered.filter(p=>p.type===key);
+    const items=filtered.filter(p=>p.type===key).sort((a,b)=>a.title.localeCompare(b.title,'zh'));
     if(!items.length) return;
-    html+=`<div class="gtitle">${label} · ${items.length}</div>`;
-    items.sort((a,b)=>a.title.localeCompare(b.title,'zh')).forEach(p=>{
-      html+=`<button class="item" data-path="${esc(p.path)}">${esc(p.title)}${p.used?`<span class="tag">×${p.used}</span>`:''}</button>`;
-    });
+    html+=`<div class="group"><div class="gtitle"><span>${label}</span><span class="count">${items.length}</span></div>`;
+    items.forEach(p=>{ html+=`<button class="item" data-path="${esc(p.path)}"><span class="dot"></span><span class="name">${esc(p.title)}</span>${p.used?`<span class="used">${p.used}</span>`:''}</button>`; });
+    html+='</div>';
   });
-  $('#nav').innerHTML = html || '<div class="empty">无匹配页面。</div>';
+  $('#nav').innerHTML=html||'<div class="empty" style="min-height:180px"><strong>没有匹配的笔记</strong><span>换个词试试。</span></div>';
   $('#nav').querySelectorAll('.item').forEach(b=>b.onclick=()=>show(DATA.pages.find(p=>p.path===b.dataset.path)));
 }
 
-$('#generated').textContent = '本地索引 · 生成于 ' + DATA.generated_at + ' · 纯静态，无网络依赖';
-const counts = TYPES.map(([k,l])=>`<div class="stat"><b>${DATA.pages.filter(p=>p.type===k).length}</b><span>${l}</span></div>`).join('');
-const used = DATA.pages.reduce((s,p)=>s+(p.used||0),0);
-$('#stats').innerHTML = counts + `<div class="stat"><b>${used}</b><span>累计复用</span></div>`;
-$('#q').oninput = nav;
+$('#generated').textContent='生成于 '+DATA.generated_at+' · 纯本地文件，无网络依赖';
+$('#stats').innerHTML=TYPES.map(([k,l])=>`<div class="stat"><b>${DATA.pages.filter(p=>p.type===k).length}</b>${l}</div>`).join('')+`<div class="stat"><b>${DATA.pages.reduce((s,p)=>s+(p.used||0),0)}</b>累计复用</div>`;
+$('#q').oninput=nav;
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&document.activeElement!==$('#q')){e.preventDefault();$('#q').focus();}
+  if(e.key==='Escape'&&document.activeElement===$('#q')){$('#q').value='';nav();$('#q').blur();}
+});
+$('#view').innerHTML=welcome;
 nav();
 </script>
 </body>
